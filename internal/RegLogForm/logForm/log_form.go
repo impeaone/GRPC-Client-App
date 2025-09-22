@@ -27,13 +27,13 @@ func NewLogForm(app fyne.App, log *logger.Log) fyne.Window {
 	background.Move(fyne.NewPos(-formW*0.005, -formH*0.005))
 
 	// Лого
-	Logo := canvas.NewImageFromFile("pkg/assets/MainBackground.png")
+	Logo := canvas.NewImageFromFile("../../pkg/assets/MainBackground.png")
 	Logo.FillMode = canvas.ImageFillContain
 	lW, lH := formW/2, formH/4
 	Logo.Resize(fyne.NewSize(lW, lH))
 	Logo.Move(fyne.NewPos(formW-lW-formW*0.05, 0))
 
-	Logo2 := canvas.NewImageFromFile("pkg/assets/MainBackground2.png")
+	Logo2 := canvas.NewImageFromFile("../../pkg/assets/MainBackground2.png")
 	Logo2.FillMode = canvas.ImageFillContain
 	l2W, l2H := formW*0.7, formH*0.3
 	Logo2.Resize(fyne.NewSize(l2W, l2H))
