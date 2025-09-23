@@ -7,6 +7,8 @@ import (
 )
 
 func main() {
+	//tests.RunTestForms("MessengerForm")
+
 	myApp := app.New()
 	log := logger.NewLog()
 

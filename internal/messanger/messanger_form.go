@@ -1,10 +1,11 @@
 package messanger
 
 import (
-	"GrpcMessangerApp/pkg/logger/logger"
 	"fmt"
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/layout"
+	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 	"sync"
 	"time"
@@ -24,18 +25,18 @@ type GrpcMessage struct {
 }
 
 func NewMessangerWindow(app fyne.App,
-	client *Client,
-	log *logger.Log) fyne.Window {
+	client *Client) fyne.Window {
 	// Каналы для принятия сообщений от сервера и отправки на него
 	msgsChan := make(chan *Message, 100)
 	sendChan := make(chan *Message, 100)
 
 	msgsMU := &sync.Mutex{}
-	//Подключение
-	err := client.Connect(msgsChan, sendChan)
-	if err != nil {
-		NewTextForm(app, "Ошибка соединения с сервером")
-		return nil
+	// Проверяем, что мы передали не пустого клиента
+	if client != nil {
+		err := client.Connect(msgsChan, sendChan)
+		if err != nil {
+			NewTextForm(app, "Ошибка соединения с сервером")
+		}
 	}
 	fmt.Println("Подключение к серверу успешно")
 	formW, formH := float32(800), float32(800)
@@ -44,7 +45,10 @@ func NewMessangerWindow(app fyne.App,
 	mw.SetFixedSize(true)
 	mw.CenterOnScreen()
 
-	settingContainer := container.NewVBox()
+	LogoutIcon := widget.NewIcon(theme.Icon(theme.IconNameLogout))
+
+	settingContainer := container.New(layout.NewHBoxLayout(), widget.NewLabel("Coming soon"), layout.NewSpacer(),
+		LogoutIcon, layout.NewSpacer())
 	settingContainer.Size().Add(fyne.NewSize(100, 100))
 
 	//Основная интересная часть
@@ -80,6 +84,7 @@ func NewMessangerWindow(app fyne.App,
 			}
 		},
 	)
+	// Горутиной читаем канал с сообщениями, если получили добавляем в слайс с сообщениями
 	go func() {
 		for msg := range msgsChan {
 			if msg.IsUser {
@@ -95,7 +100,7 @@ func NewMessangerWindow(app fyne.App,
 			msgsMU.Unlock()
 		}
 	}()
-
+	// Поле ввода сообщения
 	inputEntry := widget.NewEntry()
 	inputEntry.SetPlaceHolder("Type some message...")
 	sendBTN := widget.NewButton("Send", func() {
