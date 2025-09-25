@@ -11,6 +11,7 @@ func RunTestForms(formString string) {
 	client = nil
 	switch formString {
 	case "MessengerForm":
+
 		TestMessengerForm(TestApp, client)
 	case "LoginForm":
 

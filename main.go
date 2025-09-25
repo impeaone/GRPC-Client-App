@@ -2,7 +2,9 @@ package main
 
 import (
 	"GrpcMessangerApp/internal/RegLogForm/logForm"
+
 	"GrpcMessangerApp/pkg/logger/logger"
+
 	"fyne.io/fyne/v2/app"
 )
 

@@ -1,9 +1,9 @@
 package messanger
 
 import (
-	"fmt"
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
@@ -25,7 +25,7 @@ type GrpcMessage struct {
 }
 
 func NewMessangerWindow(app fyne.App,
-	client *Client) fyne.Window {
+	client *Client, loginForm fyne.Window) fyne.Window {
 	// Каналы для принятия сообщений от сервера и отправки на него
 	msgsChan := make(chan *Message, 100)
 	sendChan := make(chan *Message, 100)
@@ -38,17 +38,27 @@ func NewMessangerWindow(app fyne.App,
 			NewTextForm(app, "Ошибка соединения с сервером")
 		}
 	}
-	fmt.Println("Подключение к серверу успешно")
+
 	formW, formH := float32(800), float32(800)
 	mw := app.NewWindow("MUX")
 	mw.Resize(fyne.NewSize(formW, formH))
 	mw.SetFixedSize(true)
 	mw.CenterOnScreen()
 
-	LogoutIcon := widget.NewIcon(theme.Icon(theme.IconNameLogout))
+	LogoutButton := widget.NewButtonWithIcon("Logout", theme.Icon(theme.IconNameLogout), func() {
+		dialog.ShowConfirm("Подтверждение", "Вы уверены, что хотите выйти?", func(accepted bool) {
+			if accepted {
+				if client != nil {
+					client.Close()
+				}
+				mw.Close()
+				loginForm.Show()
+			}
+		}, mw)
+	})
 
 	settingContainer := container.New(layout.NewHBoxLayout(), widget.NewLabel("Coming soon"), layout.NewSpacer(),
-		LogoutIcon, layout.NewSpacer())
+		LogoutButton)
 	settingContainer.Size().Add(fyne.NewSize(100, 100))
 
 	//Основная интересная часть
@@ -119,6 +129,22 @@ func NewMessangerWindow(app fyne.App,
 			inputEntry.SetText("")
 		}
 	})
+
+	inputEntry.OnSubmitted = func(text string) {
+		if text != "" && text != " " {
+			newMessage := &Message{
+				Author: client.Username,
+				Time:   time.Now(),
+				Text:   text,
+				IsUser: true,
+			}
+			sendChan <- newMessage
+			messages = append(messages, newMessage)
+			messageList.Refresh()
+			messageList.ScrollToBottom()
+			inputEntry.SetText("")
+		}
+	}
 
 	content := container.NewBorder(
 		settingContainer,

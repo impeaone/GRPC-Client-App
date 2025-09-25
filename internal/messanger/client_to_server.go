@@ -109,5 +109,10 @@ func (c *Client) sendMessages(stream ssov1.Chat_ConnectClient, sendChan <-chan *
 			return
 		}
 	}
-
+}
+func (c *Client) Close() {
+	err := c.conn.Close()
+	if err != nil {
+		log.Printf("Close error: %v", err)
+	}
 }

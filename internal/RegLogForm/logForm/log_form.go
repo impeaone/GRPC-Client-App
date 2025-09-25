@@ -47,6 +47,20 @@ func NewLogForm(app fyne.App, log *logger.Log) fyne.Window {
 	efW, efH := formW*0.3, formH*0.045
 	emailField.Move(fyne.NewPos(efX, efY))
 	emailField.Resize(fyne.NewSize(efW, efH))
+	//
+	emailField.OnSubmitted = func(text string) {
+		email := text
+		if validator.ValidateEmail(email) == false {
+			return
+		}
+		code, err := SendRequestToServer(email)
+		if err != nil {
+			messanger.NewTextForm(app, "Ошибка подключения к логин-серверу, попробуйте позже")
+			return
+		}
+		codeForm := TypeCodeForm(app, lw, code, email, log)
+		codeForm.Show()
+	}
 
 	//Login Button
 	logInButton := widget.NewButton("Log In", func() {
@@ -66,7 +80,6 @@ func NewLogForm(app fyne.App, log *logger.Log) fyne.Window {
 	logInButton.Move(fyne.NewPos(efX+efW/2, efY+emailField.Size().Height+formH*0.005))
 
 	//Container
-	//cont := container.NewWithoutLayout(emailField, logInButton)
 	cont := container.NewWithoutLayout(background, Logo, Logo2, logInButton, emailField)
 	lw.SetContent(cont)
 
@@ -78,17 +91,19 @@ func TypeCodeForm(app fyne.App,
 	code,
 	email string,
 	log *logger.Log) fyne.Window {
-
+	// Окно ввода кода
 	formW, formH := float32(200), float32(50)
 	tc := app.NewWindow("Type Code")
 	tc.Resize(fyne.NewSize(formW, formH))
 	tc.SetFixedSize(true)
 	tc.CenterOnScreen()
 
+	//  Задний фон
 	background := canvas.NewRectangle(colornames.Gray)
 	background.Resize(fyne.NewSize(formW, formH))
 	background.Move(fyne.NewPos(-formW*0.005, -formH*0.005))
 
+	// Поле ввода
 	codeField := widget.NewEntry()
 	codeField.SetPlaceHolder("Enter verification code: ")
 	codeField.FocusGained()
@@ -106,7 +121,7 @@ func TypeCodeForm(app fyne.App,
 			emailLabel.SetText("Connecting to server...")
 			nick, err := NicknameByEmail(email)
 			if err != nil {
-				//TODO: что то плохо сделано
+				//TODO: добавить вывод формы с ошибкой
 				return
 			}
 
@@ -117,8 +132,8 @@ func TypeCodeForm(app fyne.App,
 				tc.Close()
 				return
 			}
-			loginForm.Close()
-			mw := messanger.NewMessangerWindow(app, client)
+			loginForm.Hide()
+			mw := messanger.NewMessangerWindow(app, client, loginForm)
 			if mw != nil {
 				tc.Close()
 				mw.Show()

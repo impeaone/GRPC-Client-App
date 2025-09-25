@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
@@ -13,7 +14,7 @@ import (
 )
 
 func newMessangerWindow(app fyne.App,
-	client *messanger.Client) fyne.Window {
+	client *messanger.Client, loginForm fyne.Window) fyne.Window {
 	// Каналы для принятия сообщений от сервера и отправки на него
 	msgsChan := make(chan *messanger.Message, 100)
 	sendChan := make(chan *messanger.Message, 100)
@@ -33,10 +34,19 @@ func newMessangerWindow(app fyne.App,
 	mw.SetFixedSize(true)
 	mw.CenterOnScreen()
 
-	LogoutIcon := widget.NewIcon(theme.Icon(theme.IconNameLogout))
-
+	LogoutButton := widget.NewButtonWithIcon("Logout", theme.Icon(theme.IconNameLogout), func() {
+		dialog.ShowConfirm("Подтверждение", "Вы уверены, что хотите выйти?", func(accepted bool) {
+			if accepted {
+				if client != nil {
+					client.Close()
+				}
+				mw.Close()
+				loginForm.Show()
+			}
+		}, mw)
+	})
 	settingContainer := container.New(layout.NewHBoxLayout(), widget.NewLabel("Coming soon"), layout.NewSpacer(),
-		LogoutIcon, layout.NewSpacer())
+		LogoutButton)
 	settingContainer.Size().Add(fyne.NewSize(100, 100))
 
 	//Основная интересная часть
@@ -124,6 +134,7 @@ func newMessangerWindow(app fyne.App,
 
 func TestMessengerForm(app fyne.App,
 	client *messanger.Client) {
-	form := newMessangerWindow(app, client)
-	form.Show()
+	newWindow := app.NewWindow("MUX")
+	form := newMessangerWindow(app, client, newWindow)
+	form.ShowAndRun()
 }
